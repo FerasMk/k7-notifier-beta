@@ -261,6 +261,47 @@ body.has-dock{padding-bottom:calc(46vh + 30px)}
 .mitem.danger{color:var(--danger)}
 .menu select.ghost{width:calc(100% - 8px);max-width:none;margin:2px 4px 6px;border-radius:8px}
 .controls #btnCheck{border-radius:999px;padding:8px 14px}
+
+body{background-image:radial-gradient(900px 380px at 88% -120px,#0d94881c,transparent),radial-gradient(700px 300px at 5% 0,#0d948810,transparent);background-attachment:fixed}
+header{position:sticky;top:0;z-index:40;margin:0 0 20px;padding:12px 0;background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.stats{gap:16px}
+.stat{position:relative;overflow:hidden;padding:18px 20px;box-shadow:0 1px 2px #0003}
+.stat::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.stat.liveStat::before{background:var(--live)}
+.stat b{font-size:32px;letter-spacing:-.5px}
+.stat span{font-size:12.5px;letter-spacing:.2px}
+.add input{padding:14px 18px;box-shadow:0 1px 2px #0003}
+.primary{background:linear-gradient(135deg,var(--accent),#0f766e);box-shadow:0 4px 14px #0d948833}
+.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+h2{position:relative;padding-inline-start:13px;color:var(--text2);font-size:14.5px;margin:30px 0 14px}
+h2::before{content:"";position:absolute;inset-inline-start:0;top:50%;width:3px;height:15px;margin-top:-7px;border-radius:2px;background:var(--accent)}
+h2 .n{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent2);font-weight:700}
+h2.coll{cursor:pointer;user-select:none;padding-block:2px}
+h2.coll::after{content:"\25BE";margin-inline-start:auto;color:var(--muted);font-size:13px;transition:transform .2s}
+h2.coll.closed::after{transform:rotate(90deg)}
+h2.coll:hover{color:var(--text)}
+h2.closed + .panel{display:none}
+.panel{padding:20px;box-shadow:0 1px 2px #0003}
+.panel .ptop b{font-size:15.5px}
+.card{box-shadow:0 1px 2px #0003}
+.card.live{box-shadow:0 0 0 1px #2ecc7120,0 10px 28px #0004}
+.card:hover{box-shadow:0 8px 24px #0004}
+.feed{padding:6px 10px;box-shadow:0 1px 2px #0003}
+.ev{padding:11px 8px;border-radius:8px;transition:background .12s}
+.ev:hover{background:var(--hover)}
+.sum{padding:12px 6px;border-radius:8px}
+.sum:hover{background:var(--hover)}
+.kw .tagk{border:1px solid var(--line);padding:5px 8px 5px 14px}
+.topic code{background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.ver{padding-top:18px;border-top:1px solid var(--line)}
+.mitem::before{display:inline-block;width:22px;opacity:.75;font-size:14px}
+#btnCheckUpd::before{content:"\2B06"}
+#btnRestart::before{content:"\21BB"}
+#btnQuit::before{content:"\23FB";opacity:1}
+.menu [data-act=logout]::before{content:"\238B"}
+#btnLang::before{content:"\1F310"}
+#btnTheme::before{content:"\2600"}
+@media (max-width:640px){.stats{grid-template-columns:1fr 1fr 1fr;gap:10px}.stat{padding:12px}.stat b{font-size:24px}header{position:static}}
 </style>
 </head>
 <body>
@@ -521,8 +562,8 @@ function applyLang() {
   document.querySelectorAll("[data-i18n-title]").forEach((el) => (el.title = t(el.dataset.i18nTitle)));
   document.querySelectorAll("[data-i18n-ph]").forEach((el) => (el.placeholder = t(el.dataset.i18nPh)));
   const lb = document.querySelector("#btnLang"), tb = document.querySelector("#btnTheme");
-  if (lb) { lb.textContent = lang === "ar" ? "EN" : "ع"; lb.title = t("langTip"); }
-  if (tb) { tb.textContent = theme === "dark" ? "☀" : "🌙"; tb.title = t("themeTip"); }
+  if (lb) { lb.textContent = lang === "ar" ? "Language: English" : "اللغة: العربية"; lb.title = t("langTip"); }
+  if (tb) { tb.textContent = lang === "ar" ? (theme === "dark" ? "الوضع الفاتح" : "الوضع الداكن") : (theme === "dark" ? "Light mode" : "Dark mode"); tb.title = t("themeTip"); }
 }
 
 
@@ -1123,6 +1164,27 @@ $("#btnQuit").addEventListener("click", async () => {
   document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) set(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
   menu.addEventListener("click", (e) => { if (e.target.closest("#btnQuit,#btnRestart,#btnCheckUpd,[data-act=logout]")) set(false); });
+})();
+
+
+// ---- beta: collapsible sections ----
+(function () {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("k7beta.sections") || "{}"); } catch (e) {}
+  const defaultClosed = { secTemplates: 1, secPresence: 1, secPhone: 1 };
+  document.querySelectorAll("h2").forEach((h2) => {
+    const next = h2.nextElementSibling;
+    if (!next || !next.classList.contains("panel")) return;
+    const key = h2.dataset.i18n || h2.textContent.trim();
+    h2.classList.add("coll");
+    const closed = key in saved ? !!saved[key] : !!defaultClosed[key];
+    h2.classList.toggle("closed", closed);
+    h2.addEventListener("click", () => {
+      const c = h2.classList.toggle("closed");
+      saved[key] = c ? 1 : 0;
+      try { localStorage.setItem("k7beta.sections", JSON.stringify(saved)); } catch (e) {}
+    });
+  });
 })();
 
 applyLang();
