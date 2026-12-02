@@ -1,0 +1,62 @@
+K7 BETA - Privacy / الخصوصية
+================================
+
+English
+- K7 BETA runs entirely on your own computer. There is no K7 server and no account with us.
+- You sign in with Twitch (Device Code flow). The program reads your public profile (name, avatar) and asks for
+  three permissions: chat:read (read chat), chat:edit (send a message) and user:read:emotes (read the list of emotes you can use,
+  so they can be shown in the emote picker; nothing is saved). It sends a chat message ONLY when you
+  type it in the dashboard chat box and press Send. It never posts on its own, and never follows or changes anything
+  else on your Twitch account.
+- Optional feature "Appear in channel chat lists" (off by default): the program connects to Twitch chat as you and
+  joins the channels you added, like Chatterino, so your name shows in their chat lists. It does not send messages
+  and does not store chat. It does not count as watching and earns no points.
+- Optional chat viewer in the dashboard: when you open a channel's chat, the program joins it, shows the messages
+  to you in the dashboard, lets you type and send messages yourself, keeps them in memory only while the viewer is open, and never saves them.
+  While it is open your name shows in that channel's chat list.
+- Mention alerts: the program checks chat messages it already receives for your name and your own keywords. Only
+  messages that match are kept (last 30, in memory only, never saved to disk).
+- Daily summary: which of your channels streamed today, for how long, which game, and peak viewers, based only on
+  the time the program was running. It is saved in your "data" folder (last 7 days) and never sent anywhere.
+- Updates (optional): only if config.json has an "updateUrl", the program reads that https link to see if a newer
+  version exists. It downloads nothing until you press "Update now", and only installs files whose checksum matches.
+- Quick messages, per-channel alert switches and your first-run choices are stored only in your "data" folder.
+  "Start with Windows" only adds/removes one small launcher file in your Windows Startup folder, when you toggle it.
+- Your Twitch login token and your channel list are stored only in the "data" folder next to the program.
+  Delete that folder, or use "Sign out", to remove them. Signing out also revokes the token at Twitch.
+- Twitch is contacted to check which of your channels are live (api.twitch.tv).
+- If you turn on phone notifications, the channel name and stream title are sent to ntfy.sh under your
+  secret topic. Leave it off if you do not want that.
+- You can remove the program's access at any time from Twitch: Settings > Connections.
+
+العربية
+- البرنامج يشتغل بالكامل على جهازك. ما فيه سيرفر خاص فينا ولا حساب عندنا.
+- تسجل دخولك بتويتش، والبرنامج يقرأ اسمك وصورتك العامة ويطلب ثلاث صلاحيات: chat:read (قراءة الشات) و chat:edit (إرسال رسالة) و user:read:emotes (قراءة قائمة الستكرات اللي تقدر تستخدمها عشان تظهر في اختيار الستكرات، وما تنحفظ).
+  ما يرسل أي رسالة إلا لما أنت تكتبها في خانة الشات وتضغط إرسال، ولا يكتب شي من نفسه، ولا يتابع ولا يغيّر شي ثاني في حسابك.
+- خيار "الظهور في شات القنوات" (مطفي افتراضياً): يدخل البرنامج شات تويتش باسمك وينضم لقنواتك المضافة مثل شاترينو،
+  فيظهر اسمك في قائمة الشات. ما يرسل رسائل ولا يخزّن الشات، وما يحسب مشاهدة ولا يجمّع نقاط.
+- عارض الشات في اللوحة (اختياري): لما تفتح شات قناة، يدخلها البرنامج ويعرض لك الرسائل ويخليك تكتب وترسل بنفسك، ويحتفظ بها في ذاكرة
+  البرنامج طول ما العارض مفتوح، وما يحفظها أبداً. وطول ما هو مفتوح يظهر اسمك في قائمة شات تلك القناة.
+- تنبيه المنشن: البرنامج يفحص رسائل الشات اللي توصله أصلاً عن اسمك وكلماتك. الرسائل المطابقة بس تنحفظ (آخر ٣٠ في الذاكرة فقط، وما تنكتب على القرص).
+- ملخص اليوم: أي قنواتك بثّت اليوم وكم مدة واللعبة وأعلى عدد مشاهدين، حسب الوقت اللي كان البرنامج شغال فيه. يتخزن في مجلد "data" (آخر ٧ أيام) وما يُرسل لأي مكان.
+- التحديث (اختياري): فقط لو في config.json رابط "updateUrl"، يقرأ البرنامج الرابط يشوف إذا فيه نسخة أحدث. ما ينزّل شي إلا لما تضغط «حدّث الآن»، وما يثبّت إلا ملفات بصمتها مطابقة.
+- الرسائل السريعة وإعدادات كل قناة واختياراتك في أول تشغيل تتخزن فقط في مجلد "data". وخيار «يشتغل مع ويندوز» كل اللي يسويه إضافة أو حذف ملف تشغيل صغير في مجلد Startup لما تغيّره.
+- رمز دخولك وقائمة قنواتك يتخزنون فقط في مجلد "data" بجانب البرنامج. احذف المجلد أو اضغط "تسجيل الخروج"
+  لحذفهم، وتسجيل الخروج يلغي الرمز عند تويتش.
+- البرنامج يتصل بتويتش عشان يعرف أي من قنواتك مباشرة.
+- لو فعّلت إشعارات الجوال، يُرسل اسم القناة وعنوان البث إلى ntfy.sh عبر رمزك السري. اتركها مطفية لو ما تبي.
+- تقدر تسحب صلاحية البرنامج في أي وقت من تويتش: الإعدادات > الاتصالات.
+
+
+BETA additions / إضافات النسخة التجريبية
+-----------------------------------------
+- Saved chat history: when you open a channel's chat, its messages are also saved on THIS computer only, in your data folder
+  (data/users/<id>/chat), up to 500 messages and 3 days per channel. Menu > "Clear saved chat history" deletes them.
+  حفظ الشات: رسائل الشات المفتوح تنحفظ على جهازك فقط (آخر 500 رسالة ولمدة 3 أيام لكل قناة)، وتقدر تمسحها من القائمة.
+- Optional "Load earlier messages from an outside service" (OFF by default): when on, opening a chat sends ONLY the channel name
+  to the public service recent-messages.robotty.de to get that channel's latest messages. Nothing about you is sent.
+  خيار اختياري (مطفي افتراضيًا): لو فعّلته يُرسل اسم القناة فقط لخدمة عامة عشان يجيب آخر رسائلها.
+- "Close stream after N minutes": streams opened with a timer open in a separate browser window of the program (own profile
+  in data/stream-profile). The program talks to that window on your own computer only (local port 9334) to close it.
+  قفل البث بعد مدة: يفتح البث في نافذة متصفح خاصة بالبرنامج ويقفلها بعد المدة، والتواصل معها على جهازك فقط.
+- Reply alerts: messages that reply to your own messages are highlighted like mentions. No extra data is stored.
