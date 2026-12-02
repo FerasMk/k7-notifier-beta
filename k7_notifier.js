@@ -36,7 +36,7 @@ const IRC_HOST = process.env.K7_IRC_HOST || "irc.chat.twitch.tv";
 const IRC_PORT = Number(process.env.K7_IRC_PORT) || 6697;
 const IRC_TLS = process.env.K7_IRC_TLS !== "0";
 const SCOPES = "chat:read chat:edit user:read:emotes"; // read chat; send a message only when you type one and press Send; list the emotes you can use (subscriptions etc.)
-const VERSION = "2.2.2";
+const VERSION = "2.2.3";
 const FORM = { "Content-Type": "application/x-www-form-urlencoded" };
 
 const HISTORY_FILE = path.join(DATA_DIR, "history.log");
@@ -407,41 +407,16 @@ function chatPrep(login) {          // loads saved (and optionally remote) messa
   return p;
 }
 
-// ---- beta: close the stream window after N minutes ----
-// Streams opened with a timer go to a separate browser profile (Chrome/Edge/Brave) that can be told to close that tab.
-const CDP_PORT = Number(process.env.K7_CDP_PORT) || 9334;
-const closeTimers = new Map();
-function cdpBrowserPath() {
-  if (process.env.K7_CDP_BROWSER) return process.env.K7_CDP_BROWSER;
-  if (process.platform !== "win32") return null;
-  const b = chosenBrowser();
-  if (b) return BROWSERS[b.id].chromium ? b.path : null;     // Firefox chosen on purpose: cannot close tabs
-  for (const id of ["chrome", "edge", "brave"]) { const p = findBrowser(id); if (p) return p; }
-  return null;
-}
+// ---- beta: close the stream tab after N minutes ----
+// The open dashboard (in the user's own browser) opens the stream as a tab and closes it again after the time.
+// If no dashboard is open, or the browser blocks pop-ups, the stream just opens as a normal tab (no timer).
+const sseClients = new Set();
 const STREAM_BASE = process.env.K7_STREAM_BASE || "https://twitch.tv/";    // (the variable only exists so this can be tested)
-const normUrl = (u) => String(u || "").toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
 function openStreamTimed(login, minutes) {
-  const url = STREAM_BASE + login, exe = cdpBrowserPath();
-  if (!exe) { hist("close-after needs Chrome, Edge or Brave: opened normally"); return openInBrowser(url); }
-  try {
-    const args = ["--user-data-dir=" + path.join(DATA_DIR, "stream-profile"), "--remote-debugging-port=" + CDP_PORT,
-      "--remote-debugging-address=127.0.0.1", "--no-first-run", "--no-default-browser-check", ...(process.env.K7_CDP_ARGS ? process.env.K7_CDP_ARGS.split(" ") : []), url];
-    const child = spawn(exe, args, { detached: true, stdio: "ignore" });
-    child.on("error", () => {}); child.unref();
-  } catch (e) { return openInBrowser(url); }
-  clearTimeout(closeTimers.get(login));
-  closeTimers.set(login, setTimeout(() => { closeTimers.delete(login); cdpClose(login); }, minutes * (Number(process.env.K7_CLOSE_UNIT) || 60000)));
-}
-async function cdpClose(login) {
-  try {
-    const base = "http://127.0.0.1:" + CDP_PORT;
-    const list = await (await fetch(base + "/json/list", { signal: AbortSignal.timeout(3000) })).json();
-    const want = normUrl(STREAM_BASE + login);
-    const hits = list.filter((t) => t.type === "page" && normUrl(t.url) === want);
-    for (const t of hits) await fetch(base + "/json/close/" + t.id, { signal: AbortSignal.timeout(3000) }).catch(() => {});
-    hist(hits.length ? "closed stream window: " + login : "stream window already closed: " + login);
-  } catch (e) { hist("could not close " + login + ": " + e.message); }
+  const url = STREAM_BASE + login;
+  if (!sseClients.size) { hist("close-after needs the K7 dashboard open: opened normally"); return openInBrowser(url); }
+  const msg = "event: openstream\ndata: " + JSON.stringify({ login, url, ms: minutes * (Number(process.env.K7_CLOSE_UNIT) || 60000) }) + "\n\n";
+  for (const c of sseClients) { try { c.write(msg); } catch (e) {} }
 }
 
 function ircSet(status) {
@@ -1218,8 +1193,9 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
       res.write(":ok\n\n");
       liveStreams++; lastOpenReq = 0;     // the new window arrived
+      sseClients.add(res);
       const ka = setInterval(() => { try { res.write(":\n\n"); } catch (e) {} }, 10000);
-      res.on("close", () => { clearInterval(ka); liveStreams = Math.max(0, liveStreams - 1); if (!liveStreams) onDashboardClosed(); });
+      res.on("close", () => { sseClients.delete(res); clearInterval(ka); liveStreams = Math.max(0, liveStreams - 1); if (!liveStreams) onDashboardClosed(); });
       return;
     }
     if (req.method === "GET" && pathname === "/api/state") { lastSeen = Date.now(); return send(res, 200, stateJson()); }
@@ -1236,6 +1212,7 @@ const server = http.createServer(async (req, res) => {
         case "/api/login-cancel": loginCancel(); return send(res, 200, { ok: true });
         case "/api/logout": await logout(); return send(res, 200, { ok: true });
         case "/api/open-dashboard": lastOpenReq = lastSeen = Date.now(); openDashboard(); return send(res, 200, { ok: true });
+        case "/api/stream-fallback": if (channels.some((c) => c.login === body.login)) openInBrowser("https://twitch.tv/" + body.login); return send(res, 200, { ok: true });
         case "/api/closed": onDashboardClosed(); return send(res, 200, { ok: true });
         case "/api/check-update": { const ok = await checkUpdate(); return send(res, 200, { ok, version: VERSION, update: updateInfo ? { version: updateInfo.version } : null }); }
         case "/api/restart": send(res, 200, { ok: true }); return restartSelf();

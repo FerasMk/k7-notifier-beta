@@ -55,7 +55,6 @@ Beta features / ميزات النسخة التجريبية
 - Optional "Load earlier messages from an outside service" (OFF by default): when on, opening a chat sends ONLY the channel name
   to the public service recent-messages.robotty.de to get that channel's latest messages. Nothing about you is sent.
   خيار اختياري (مطفي افتراضيًا): لو فعّلته يُرسل اسم القناة فقط لخدمة عامة عشان يجيب آخر رسائلها.
-- "Close stream after N minutes": streams opened with a timer open in a separate browser window of the program (own profile
-  in data/stream-profile). The program talks to that window on your own computer only (local port 9334) to close it.
-  قفل البث بعد مدة: يفتح البث في نافذة متصفح خاصة بالبرنامج ويقفلها بعد المدة، والتواصل معها على جهازك فقط.
+- "Close stream after N minutes": the K7 dashboard (open in your own browser) opens the stream as a tab and closes that tab after the time.
+  Nothing is sent anywhere. قفل البث بعد مدة: لوحة K7 المفتوحة في متصفحك تفتح البث كتبويب وتقفله بعد المدة، ولا يُرسل شي لأي جهة.
 - Reply alerts: messages that reply to your own messages are highlighted like mentions. No extra data is stored.
