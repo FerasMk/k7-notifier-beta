@@ -36,7 +36,7 @@ const IRC_HOST = process.env.K7_IRC_HOST || "irc.chat.twitch.tv";
 const IRC_PORT = Number(process.env.K7_IRC_PORT) || 6697;
 const IRC_TLS = process.env.K7_IRC_TLS !== "0";
 const SCOPES = "chat:read chat:edit user:read:emotes"; // read chat; send a message only when you type one and press Send; list the emotes you can use (subscriptions etc.)
-const VERSION = "2.1.1";
+const VERSION = "2.2.0";
 const FORM = { "Content-Type": "application/x-www-form-urlencoded" };
 
 const HISTORY_FILE = path.join(DATA_DIR, "history.log");
@@ -81,7 +81,7 @@ let storeFile = "";
 let announced = {}, opened = {};
 let daily = {};                                     // "YYYY-MM-DD" -> login -> {sessions:[{s,e,game,peak}]}
 function defaultSettings() {
-  return { openBrowser: true, sound: true, phone: false, presence: false, keepRunning: false, browser: "default", mentionSound: true, mentionWords: [], onboarded: false, templates: ["هلا والله 👋", "GG", "🔥🔥", "❤️"], phoneTopic: "k7-" + crypto.randomBytes(9).toString("hex") };
+  return { openBrowser: true, sound: true, phone: false, presence: false, keepRunning: false, browser: "default", mentionSound: true, chatRemote: false, mentionWords: [], onboarded: false, templates: ["هلا والله 👋", "GG", "🔥🔥", "❤️"], phoneTopic: "k7-" + crypto.randomBytes(9).toString("hex") };
 }
 function saveStore() {
   if (!storeFile) return;
@@ -99,6 +99,7 @@ function parseStore(file) {
     const ch = { login, name: o.name || login, avatar: o.avatar || "" };
     for (const k of ["open", "phone", "sound"]) if (o[k] === false) ch[k] = false;   // per-channel alert switches (default on)
     if (o.pinned === true) ch.pinned = true;
+    if (Number(o.closeMin) > 0) ch.closeMin = Math.min(240, Math.round(Number(o.closeMin)));
     list.push(ch);
   }
   const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
@@ -305,7 +306,10 @@ function openInBrowser(url) {
   openDefault(url);
 }
 function markOpened(login) { const s = live.get(login); if (s) { opened[login] = s.startedAt; saveStore(); } }
-const openStream = (login) => openInBrowser("https://twitch.tv/" + login);
+const openStream = (login) => {
+  const ch = channels.find((c) => c.login === login), m = ch && !DEMO ? Number(ch.closeMin) || 0 : 0;
+  return m > 0 ? openStreamTimed(login, m) : openInBrowser("https://twitch.tv/" + login);
+};
 // Opens the dashboard as a clean app window (no tabs or address bar) when the browser supports it.
 function openDashboard() {
   const url = `http://${HOST}:${PORT}/`;
@@ -343,6 +347,102 @@ const irc = { sock: null, status: "off", joined: new Set(), pending: new Set(), 
 const watchers = new Map();   // login -> last time the dashboard asked for that chat
 const chatBuf = new Map();    // login -> recent messages (memory only)
 let chatSeq = 0;
+
+// ---- beta: saved chat history (per channel, in your data folder) ----
+const CHAT_KEEP = 500, CHAT_DAYS = 3;
+const chatDirty = new Set();
+const chatDir = () => (storeFile ? path.join(path.dirname(storeFile), "chat") : "");
+const histFile = (login) => path.join(chatDir(), String(login).replace(/[^a-z0-9_]/g, "") + ".json");
+function chatSave(login) {
+  const buf = chatBuf.get(login), dir = chatDir();
+  if (!buf || !dir) return;
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const cut = Date.now() - CHAT_DAYS * 86400000;
+    const keep = buf.filter((m) => !m.system && m.t >= cut).slice(-CHAT_KEEP).map((m) => { const o = { ...m }; delete o.id; delete o.hist; return o; });
+    fs.writeFileSync(histFile(login), JSON.stringify(keep));
+  } catch (e) { /* not important */ }
+}
+function chatLoadSaved(login) {
+  try {
+    const dir = chatDir(); if (!dir) return [];
+    const cut = Date.now() - CHAT_DAYS * 86400000;
+    const a = JSON.parse(fs.readFileSync(histFile(login), "utf8"));
+    return Array.isArray(a) ? a.filter((m) => m && typeof m.text === "string" && m.t >= cut) : [];
+  } catch (e) { return []; }
+}
+function chatDrop(login) { chatSave(login); chatDirty.delete(login); chatBuf.delete(login); }
+function chatClearAll() {
+  for (const l of chatBuf.keys()) chatBuf.set(l, []);
+  chatDirty.clear();
+  try { const dir = chatDir(); if (dir) fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {}
+}
+setInterval(() => { for (const l of chatDirty) chatSave(l); chatDirty.clear(); }, 5000).unref();
+process.on("exit", () => { for (const l of chatDirty) chatSave(l); });
+// Optional (off by default): fetch the last messages from a public "recent messages" service, only the channel name is sent.
+const HISTORY_URL = process.env.K7_HISTORY_URL || "https://recent-messages.robotty.de/api/v2/recent-messages/";
+async function chatRemote(login) {
+  const r = await fetch(HISTORY_URL + encodeURIComponent(login) + "?limit=150", { signal: AbortSignal.timeout(4000), headers: { "User-Agent": "K7-BETA" } });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  return (Array.isArray(j.messages) ? j.messages : []).map((l) => { const p = parseChatLine(String(l)); return p && p.channel === login ? { ...p.msg, t: p.msg.t || Date.now() } : null; }).filter(Boolean);
+}
+const chatPreps = new Map();
+function chatPrep(login) {          // loads saved (and optionally remote) messages before the chat shows up
+  if (chatBuf.has(login)) return Promise.resolve();
+  if (chatPreps.has(login)) return chatPreps.get(login);
+  const p = (async () => {
+    let msgs = chatLoadSaved(login);
+    if (settings.chatRemote && !DEMO) {
+      try { msgs = msgs.concat(await chatRemote(login)); } catch (e) { hist("chat history unavailable: " + e.message); }
+    }
+    const seen = new Set(), out = [];
+    for (const m of msgs.sort((a, b) => a.t - b.t)) {
+      const k = m.mid || (m.t + "|" + m.login + "|" + m.text);
+      if (seen.has(k)) continue; seen.add(k); out.push(m);
+    }
+    if (!chatBuf.has(login)) chatBuf.set(login, out.slice(-CHAT_KEEP).map((m) => ({ emotes: [], badges: [], ...m, id: ++chatSeq, hist: true })));
+  })().finally(() => chatPreps.delete(login));
+  chatPreps.set(login, p);
+  return p;
+}
+
+// ---- beta: close the stream window after N minutes ----
+// Streams opened with a timer go to a separate browser profile (Chrome/Edge/Brave) that can be told to close that tab.
+const CDP_PORT = Number(process.env.K7_CDP_PORT) || 9334;
+const closeTimers = new Map();
+function cdpBrowserPath() {
+  if (process.env.K7_CDP_BROWSER) return process.env.K7_CDP_BROWSER;
+  if (process.platform !== "win32") return null;
+  const b = chosenBrowser();
+  if (b) return BROWSERS[b.id].chromium ? b.path : null;     // Firefox chosen on purpose: cannot close tabs
+  for (const id of ["chrome", "edge", "brave"]) { const p = findBrowser(id); if (p) return p; }
+  return null;
+}
+const STREAM_BASE = process.env.K7_STREAM_BASE || "https://twitch.tv/";    // (the variable only exists so this can be tested)
+const normUrl = (u) => String(u || "").toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
+function openStreamTimed(login, minutes) {
+  const url = STREAM_BASE + login, exe = cdpBrowserPath();
+  if (!exe) { hist("close-after needs Chrome, Edge or Brave: opened normally"); return openInBrowser(url); }
+  try {
+    const args = ["--user-data-dir=" + path.join(DATA_DIR, "stream-profile"), "--remote-debugging-port=" + CDP_PORT,
+      "--remote-debugging-address=127.0.0.1", "--no-first-run", "--no-default-browser-check", "--new-window", ...(process.env.K7_CDP_ARGS ? process.env.K7_CDP_ARGS.split(" ") : []), url];
+    const child = spawn(exe, args, { detached: true, stdio: "ignore" });
+    child.on("error", () => {}); child.unref();
+  } catch (e) { return openInBrowser(url); }
+  clearTimeout(closeTimers.get(login));
+  closeTimers.set(login, setTimeout(() => { closeTimers.delete(login); cdpClose(login); }, minutes * (Number(process.env.K7_CLOSE_UNIT) || 60000)));
+}
+async function cdpClose(login) {
+  try {
+    const base = "http://127.0.0.1:" + CDP_PORT;
+    const list = await (await fetch(base + "/json/list", { signal: AbortSignal.timeout(3000) })).json();
+    const want = normUrl(STREAM_BASE + login);
+    const hits = list.filter((t) => t.type === "page" && normUrl(t.url) === want);
+    for (const t of hits) await fetch(base + "/json/close/" + t.id, { signal: AbortSignal.timeout(3000) }).catch(() => {});
+    hist(hits.length ? "closed stream window: " + login : "stream window already closed: " + login);
+  } catch (e) { hist("could not close " + login + ": " + e.message); }
+}
 
 function ircSet(status) {
   if (irc.status !== status && status !== "off") hist("chat connection: " + status);
@@ -460,36 +560,47 @@ function mentionRegex() {     // your name (with or without @) and your own aler
   mentionRe = uniq.length ? new RegExp("(?<![\\p{L}\\p{N}_])@?(?:" + uniq.join("|") + ")(?![\\p{L}\\p{N}_])", "iu") : null;
   return mentionRe;
 }
-function handleChat(line) {
+function parseChatLine(line) {
   let tags = {}, rest = line;
   if (line[0] === "@") { const sp = line.indexOf(" "); tags = parseTags(line.slice(1, sp)); rest = line.slice(sp + 1); }
   const m = /^:([^!]+)![^ ]+ PRIVMSG #([^ ]+) :([\s\S]*)$/.exec(rest);
-  if (!m) return;
-  const login = m[2].toLowerCase();
+  if (!m) return null;
+  const channel = m[2].toLowerCase();
   let text = m[3], action = false;
   const a = /^\x01ACTION ([\s\S]*?)\x01?$/.exec(text);
   if (a) { text = a[1]; action = true; }
-  const from = tags["display-name"] || m[1];
+  const me = session && session.user ? session.user.login.toLowerCase() : "";
+  const mine = !!me && m[1].toLowerCase() === me;
   const re = mentionRegex();
-  const mine = session && session.user && m[1].toLowerCase() === session.user.login.toLowerCase();
-  const mention = !mine && !!re && re.test(text);
-  const watched = watchers.has(login);
-  if (!watched && !mention) return;                 // nobody is reading this chat: drop it
-  if (watched) pushChat(login, {
-    name: from, color: tags.color || "", mention, mid: String(tags.id || ""), login: m[1].toLowerCase(),
+  const replyToMe = !mine && !!me && String(tags["reply-parent-user-login"] || "").toLowerCase() === me;   // someone replied to YOUR message
+  const mention = !mine && ((!!re && re.test(text)) || replyToMe);
+  const msg = {
+    name: tags["display-name"] || m[1], color: tags.color || "", mention, mid: String(tags.id || ""), login: m[1].toLowerCase(),
     text, action, emotes: parseEmotes(tags.emotes),
     badges: String(tags.badges || "").split(",").filter(Boolean).slice(0, 6),     // e.g. "moderator/1", "subscriber/12"
-  });
-  if (mention) {
-    mentions.push({ id: ++chatSeq, t: Date.now(), channel: login, name: from, text: text.slice(0, 300) });
+  };
+  if (replyToMe) msg.reply = true;
+  if (mine) msg.own = true;
+  const ts = Number(tags["tmi-sent-ts"]); if (ts > 0) msg.t = ts;
+  return { channel, mine, mention, replyToMe, msg };
+}
+function handleChat(line) {
+  const p = parseChatLine(line);
+  if (!p) return;
+  const watched = watchers.has(p.channel);
+  if (!watched && !p.mention) return;                 // nobody is reading this chat: drop it
+  if (watched) pushChat(p.channel, p.msg);
+  if (p.mention) {
+    mentions.push({ id: ++chatSeq, t: Date.now(), channel: p.channel, name: p.msg.name, text: p.msg.text.slice(0, 300), reply: p.replyToMe });
     if (mentions.length > 30) mentions.shift();
   }
 }
 function pushChat(login, msg) {
   const buf = chatBuf.get(login) || [];
   buf.push({ id: ++chatSeq, t: Date.now(), emotes: [], badges: [], ...msg });
-  if (buf.length > 200) buf.splice(0, buf.length - 200);
+  if (buf.length > CHAT_KEEP) buf.splice(0, buf.length - CHAT_KEEP);
   chatBuf.set(login, buf);
+  if (!msg.hist) chatDirty.add(login);
 }
 function handleNotice(line) {   // e.g. slow mode, followers-only, banned: shown to you as a system line
   const m = /NOTICE #([^ ]+) :([\s\S]*)$/.exec(line);
@@ -601,9 +712,9 @@ function chatPoll(channel, after) {
   if (isNew) {
     if (watchers.size >= 3) {                       // keep at most 3 chats open
       const oldest = [...watchers.entries()].sort((x, y) => x[1] - y[1])[0][0];
-      watchers.delete(oldest); chatBuf.delete(oldest);
+      watchers.delete(oldest); chatDrop(oldest);
     }
-    chatBuf.set(channel, []);
+    if (!chatBuf.has(channel)) chatBuf.set(channel, []);
   }
   watchers.set(channel, Date.now());
   if (isNew) ircUpdate();
@@ -614,11 +725,11 @@ function chatPoll(channel, after) {
 }
 function chatClose(channel) {
   channel = String(channel || "").toLowerCase();
-  if (watchers.delete(channel)) { chatBuf.delete(channel); ircUpdate(); }
+  if (watchers.delete(channel)) { chatDrop(channel); ircUpdate(); }
 }
 setInterval(() => {
   let changed = false;
-  for (const [l, t] of watchers) if (Date.now() - t > WATCH_TTL) { watchers.delete(l); chatBuf.delete(l); changed = true; }
+  for (const [l, t] of watchers) if (Date.now() - t > WATCH_TTL) { watchers.delete(l); chatDrop(l); changed = true; }
   if (changed) ircUpdate();
 }, 3000).unref();
 
@@ -873,6 +984,7 @@ function actSettings(body) {
   if (typeof body.keepRunning === "boolean") settings.keepRunning = body.keepRunning;
   if (typeof body.browser === "string" && (body.browser === "default" || BROWSERS[body.browser])) settings.browser = body.browser;
   if (typeof body.mentionSound === "boolean") settings.mentionSound = body.mentionSound;
+  if (typeof body.chatRemote === "boolean") settings.chatRemote = body.chatRemote;
   if (typeof body.onboarded === "boolean") settings.onboarded = body.onboarded;
   if (Array.isArray(body.templates)) {
     settings.templates = [...new Set(body.templates.map((w) => String(w).replace(/[\r\n]+/g, " ").trim().slice(0, 200)).filter(Boolean))].slice(0, 12);
@@ -892,6 +1004,7 @@ function actChannel(b) {      // per-channel alert switches: open the stream / p
   if (!c) return { ok: false };
   for (const k of ["open", "phone", "sound"]) if (typeof b[k] === "boolean") { if (b[k]) delete c[k]; else c[k] = false; }
   if (typeof b.pinned === "boolean") { if (b.pinned) c.pinned = true; else delete c.pinned; }
+  if (b.closeMin !== undefined) { const n = Math.max(0, Math.min(240, Math.round(Number(b.closeMin) || 0))); if (n) c.closeMin = n; else delete c.closeMin; }
   saveStore();
   return { ok: true };
 }
@@ -1130,7 +1243,8 @@ const server = http.createServer(async (req, res) => {
       }
       if (!needLogin()) return send(res, 401, { error: "not signed in" });
       switch (pathname) {
-        case "/api/chat": return send(res, 200, chatPoll(body.channel, body.after));
+        case "/api/chat": { const ch = String(body.channel || "").toLowerCase(); if (channels.some((c) => c.login === ch)) await chatPrep(ch); return send(res, 200, chatPoll(body.channel, body.after)); }
+        case "/api/chat-clear": chatClearAll(); return send(res, 200, { ok: true });
         case "/api/chat-send": return send(res, 200, chatSend(body.channel, body.text, body.replyTo));
         case "/api/chat-assets": return send(res, 200, await chatAssets(body.channel));
         case "/api/reorder": return send(res, 200, actReorder(body.logins));
