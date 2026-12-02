@@ -36,7 +36,7 @@ const IRC_HOST = process.env.K7_IRC_HOST || "irc.chat.twitch.tv";
 const IRC_PORT = Number(process.env.K7_IRC_PORT) || 6697;
 const IRC_TLS = process.env.K7_IRC_TLS !== "0";
 const SCOPES = "chat:read chat:edit user:read:emotes"; // read chat; send a message only when you type one and press Send; list the emotes you can use (subscriptions etc.)
-const VERSION = "2.2.1";
+const VERSION = "2.2.2";
 const FORM = { "Content-Type": "application/x-www-form-urlencoded" };
 
 const HISTORY_FILE = path.join(DATA_DIR, "history.log");
@@ -426,7 +426,7 @@ function openStreamTimed(login, minutes) {
   if (!exe) { hist("close-after needs Chrome, Edge or Brave: opened normally"); return openInBrowser(url); }
   try {
     const args = ["--user-data-dir=" + path.join(DATA_DIR, "stream-profile"), "--remote-debugging-port=" + CDP_PORT,
-      "--remote-debugging-address=127.0.0.1", "--no-first-run", "--no-default-browser-check", "--new-window", ...(process.env.K7_CDP_ARGS ? process.env.K7_CDP_ARGS.split(" ") : []), url];
+      "--remote-debugging-address=127.0.0.1", "--no-first-run", "--no-default-browser-check", ...(process.env.K7_CDP_ARGS ? process.env.K7_CDP_ARGS.split(" ") : []), url];
     const child = spawn(exe, args, { detached: true, stdio: "ignore" });
     child.on("error", () => {}); child.unref();
   } catch (e) { return openInBrowser(url); }
