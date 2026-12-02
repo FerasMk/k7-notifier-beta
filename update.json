@@ -1,14 +1,14 @@
 {
-  "version": "2.1.0",
-  "notes": "2.1.0 beta: new account menu / قائمة الحساب الجديدة",
+  "version": "2.1.1",
+  "notes": "2.1.1 beta: polished sections and menus / ترتيب الأقسام والقوائم",
   "files": {
     "k7_notifier.js": {
       "url": "https://raw.githubusercontent.com/FerasMk/k7-notifier-beta/main/k7_notifier.js",
-      "sha256": "b4ce08b8027cc61ecaaaa9d02c4365c87391973f0f71a6bdb8bdcd315a3bcd30"
+      "sha256": "202d3ee92e030dbb7ed7f2269cf2293f2a61ae194d97703888cfd32f7ed076aa"
     },
     "dashboard.html": {
       "url": "https://raw.githubusercontent.com/FerasMk/k7-notifier-beta/main/dashboard.html",
-      "sha256": "ec16c0ce659a0b915b950ec5d37770240c1085e72f696a5cf9f7d4ac4ad956dd"
+      "sha256": "2df938d5f687e6ec04006e7faaf8df1082618ea9fdcfdf4e5a4f7c0d6107bac2"
     }
   }
 }
