@@ -302,6 +302,15 @@ h2.closed + .panel{display:none}
 #btnLang::before{content:"\1F310"}
 #btnTheme::before{content:"\2600"}
 @media (max-width:640px){.stats{grid-template-columns:1fr 1fr 1fr;gap:10px}.stat{padding:12px}.stat b{font-size:24px}header{position:static}}
+
+.tsel{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:12px;padding:5px 6px;cursor:pointer;max-width:84px}
+.tsel.on{color:var(--accent2);border-color:var(--accent)}
+.tsel option{color:#111;background:#fff}
+.m.hist{opacity:.62}
+.m.reply{border-inline-start:3px solid var(--accent2);background:color-mix(in srgb,var(--accent) 14%,transparent);padding-inline:8px;border-radius:6px;margin:2px 0}
+.rtag{font-size:11px;font-weight:700;color:var(--accent2)}
+.hdiv{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11.5px;margin:8px 0}
+.hdiv::before,.hdiv::after{content:"";flex:1;height:1px;background:var(--line)}
 </style>
 </head>
 <body>
@@ -323,6 +332,11 @@ h2.closed + .panel{display:none}
             <button class="switch" id="swOpen" data-set="openBrowser"><span data-i18n="openAuto">فتح تلقائي</span><i class="track"></i></button>
             <button class="switch" id="swSound" data-set="sound"><span data-i18n="sound">صوت</span><i class="track"></i></button>
             <button class="switch" id="swKeep" data-set="keepRunning" data-i18n-title="keepTip"><span data-i18n="keep">يستمر بعد الإغلاق</span><i class="track"></i></button>
+          </div>
+          <div class="mgroup">
+            <div class="mtitle" data-i18n="mChat">الشات</div>
+            <button class="switch" id="swChatRemote" data-set="chatRemote" data-i18n-title="chatRemoteTip"><span data-i18n="chatRemote">سحب رسائل سابقة</span><i class="track"></i></button>
+            <button class="mitem" id="btnChatClear" data-i18n="clearChat">مسح سجل الشات</button>
           </div>
           <div class="mgroup">
             <div class="mtitle" data-i18n="mView">العرض والمتصفح</div>
@@ -430,7 +444,7 @@ const T = {
 ar: {
   browserDefault:"متصفح النظام الافتراضي", browserTip:"المتصفح اللي تنفتح فيه البثوث",
   brandSub:"تنبيهات البث المباشر في تويتش", logout:"تسجيل الخروج", connecting:"جاري الاتصال…", openAuto:"فتح تلقائي", sound:"صوت",
-  keep:"يكمّل بعد إغلاق النافذة", keepTip:"لو مفعّل: ضغط X ما يوقف البرنامج، يظل شغال في الخلفية (توقفه من أيقونة الشريط أو زر إيقاف). لو مطفي: ضغط X يوقفه كلياً.", checkNow:"↻ فحص الآن", mAlerts:"التنبيهات", mView:"العرض والمتصفح", mProgram:"البرنامج", checkUpd:"فحص التحديثات", updChecking:"جاري فحص التحديثات…", updLatest:(v)=>`أنت على آخر نسخة (${v})`, updFailed:"ما قدرت أفحص التحديثات، تأكد من الإنترنت وجرّب بعد شوي", restart:"إعادة تشغيل", quit:"إيقاف",
+  keep:"يكمّل بعد إغلاق النافذة", keepTip:"لو مفعّل: ضغط X ما يوقف البرنامج، يظل شغال في الخلفية (توقفه من أيقونة الشريط أو زر إيقاف). لو مطفي: ضغط X يوقفه كلياً.", checkNow:"↻ فحص الآن", mAlerts:"التنبيهات", mChat:"الشات", chatRemote:"سحب رسائل سابقة من خدمة خارجية", chatRemoteTip:"لو مفعّل: لما تفتح شات قناة يسحب آخر رسائلها من خدمة عامة (يُرسل اسم القناة فقط). مطفي افتراضيًا.", clearChat:"مسح سجل الشات المحفوظ", cfClearChat:"تمسح كل رسائل الشات المحفوظة في الجهاز؟", tCleared:"انمسح سجل الشات", closeTip:"يقفل نافذة البث تلقائيًا بعد المدة (يفتحه في نافذة متصفح خاصة بالبرنامج، يحتاج Chrome أو Edge أو Brave)", replyToYou:"رد عليك", replyTag:"رد", newMsgs:"رسائل جديدة",  mView:"العرض والمتصفح", mProgram:"البرنامج", checkUpd:"فحص التحديثات", updChecking:"جاري فحص التحديثات…", updLatest:(v)=>`أنت على آخر نسخة (${v})`, updFailed:"ما قدرت أفحص التحديثات، تأكد من الإنترنت وجرّب بعد شوي", restart:"إعادة تشغيل", quit:"إيقاف",
   statLive:"مباشر الآن", statTotal:"قنوات تراقبها", statViewers:"مجموع المشاهدين",
   addPh:"أضف قناة: اسم القناة أو رابط تويتش (تقدر تلصق أكثر من قناة)", add:"إضافة",
   secLive:"مباشر الآن", openAll:"فتح الكل", secOff:"غير متصل",
@@ -489,7 +503,7 @@ ar: {
 en: {
   browserDefault:"System default browser", browserTip:"Browser used to open streams",
   brandSub:"Twitch live-stream alerts", logout:"Sign out", connecting:"Connecting…", openAuto:"Auto-open", sound:"Sound",
-  keep:"Keep running after closing the window", keepTip:"If on: closing the window (X) does not stop the program, it keeps running in the background (stop it from the tray icon or the Stop button). If off: closing the window stops it completely.", checkNow:"↻ Check now", mAlerts:"Alerts", mView:"Display & browser", mProgram:"Program", checkUpd:"Check for updates", updChecking:"Checking for updates…", updLatest:(v)=>`You are on the latest version (${v})`, updFailed:"Could not check for updates, check your internet and try again", restart:"Restart", quit:"Stop",
+  keep:"Keep running after closing the window", keepTip:"If on: closing the window (X) does not stop the program, it keeps running in the background (stop it from the tray icon or the Stop button). If off: closing the window stops it completely.", checkNow:"↻ Check now", mAlerts:"Alerts", mChat:"Chat", chatRemote:"Load earlier messages from an outside service", chatRemoteTip:"If on: opening a channel chat fetches its latest messages from a public service (only the channel name is sent). Off by default.", clearChat:"Clear saved chat history", cfClearChat:"Delete all chat messages saved on this computer?", tCleared:"Chat history cleared", closeTip:"Closes the stream window automatically after this time (opens it in a separate browser window of the program; needs Chrome, Edge or Brave)", replyToYou:"replied to you", replyTag:"reply", newMsgs:"new messages",  mView:"Display & browser", mProgram:"Program", checkUpd:"Check for updates", updChecking:"Checking for updates…", updLatest:(v)=>`You are on the latest version (${v})`, updFailed:"Could not check for updates, check your internet and try again", restart:"Restart", quit:"Stop",
   statLive:"Live now", statTotal:"Channels watched", statViewers:"Total viewers",
   addPh:"Add a channel: name or Twitch link (you can paste several)", add:"Add",
   secLive:"Live now", openAll:"Open all", secOff:"Offline",
@@ -609,10 +623,14 @@ const fmtUp = (iso) => fmtMin(Math.max(0, Math.floor((Date.now() - new Date(iso)
 const hhmm = (ms) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 const avatar = (c) => c.avatar ? `<img src="${esc(c.avatar)}" alt="" loading="lazy">` : esc((c.name || c.login).slice(0, 1).toUpperCase());
 
+function closeSel(c) {
+  const cur = Number(c.closeMin) || 0;
+  return `<select class="tsel${cur ? " on" : ""}" data-act="closeMin" data-login="${esc(c.login)}" title="${esc(t("closeTip"))}">${[0, 5, 10, 15, 30, 60, 120].map((v) => `<option value="${v}"${v === cur ? " selected" : ""}>${v ? "⏱ " + v + t("m") : "⏱ —"}</option>`).join("")}</select>`;
+}
 function alertBtns(c) {
   return `<span class="alerts">${[["open", "🌐", "alertOpen"], ["phone", "📱", "alertPhone"], ["sound", "🔔", "alertSound"]]
     .map(([k, ic, tip]) => `<button class="ab${c[k] === false ? "" : " on"}" data-act="ch" data-k="${k}" data-login="${esc(c.login)}" title="${esc(t(tip))}">${ic}</button>`).join("")}
-    <button class="ab pin${c.pinned ? " on" : ""}" data-act="pin" data-login="${esc(c.login)}" title="${esc(t("pinTip"))}">📌</button></span>`;
+    <button class="ab pin${c.pinned ? " on" : ""}" data-act="pin" data-login="${esc(c.login)}" title="${esc(t("pinTip"))}">📌</button>${closeSel(c)}</span>`;
 }
 function liveCard(c) {
   const l = c.live, a = armed.has(c.login);
@@ -680,7 +698,7 @@ function renderMentions() {
   $("#kwList").innerHTML = (s.mentionWords || []).map((w, i) => `<span class="tagk"><span dir="auto">${esc(w)}</span><button data-act="kw-del" data-i="${i}" aria-label="x">×</button></span>`).join("");
   const ms = (state.mentions || []).slice().reverse();
   $("#mList").innerHTML = ms.length
-    ? ms.map((m) => `<div class="ev"><time>${hhmm(m.t)}</time><span class="tag mn">${t("mentionTag")}</span><span dir="auto"><b>${esc(m.name)}</b> <span class="ltr">#${esc(m.channel)}</span>: ${esc(m.text)}</span></div>`).join("")
+    ? ms.map((m) => `<div class="ev"><time>${hhmm(m.t)}</time><span class="tag mn">${m.reply ? t("replyTag") : t("mentionTag")}</span><span dir="auto"><b>${esc(m.name)}</b> <span class="ltr">#${esc(m.channel)}</span>: ${esc(m.text)}</span></div>`).join("")
     : `<div class="ev" style="color:var(--muted)">${t("noMentions")}</div>`;
 }
 const tplChips = () => (state && state.settings ? state.settings.templates || [] : []).map((w, i) => `<button type="button" data-act="tpl" data-i="${i}" dir="auto">${esc(w)}</button>`).join("");
@@ -751,7 +769,7 @@ function render() {
     selB.value = state.settings.browser || "default"; selB.dataset.k = bKey;
   }
   selB.style.display = (state.browsers || []).length ? "" : "none";
-  for (const [id, k] of [["#swOpen", "openBrowser"], ["#swSound", "sound"], ["#swPhone", "phone"], ["#swKeep", "keepRunning"], ["#swPresence", "presence"], ["#swMention", "mentionSound"]])
+  for (const [id, k] of [["#swOpen", "openBrowser"], ["#swSound", "sound"], ["#swPhone", "phone"], ["#swKeep", "keepRunning"], ["#swPresence", "presence"], ["#swMention", "mentionSound"], ["#swChatRemote", "chatRemote"]])
     $(id).classList.toggle("on", !!state.settings[k]);
   const ps = { connecting: t("pConnecting"), on: t("pOn"), "needs-login": t("pNeedsLogin"), "auth-failed": t("pFailed") };
   $("#presenceStatus").textContent = state.settings.presence ? (ps[state.presence] || "") : "";
@@ -776,7 +794,7 @@ function handleMentions() {   // mentions in chats you don't have open: sound + 
   const fresh = ms.filter((m) => m.id > mentionSeen && !chats.has(m.channel));
   mentionSeen = Math.max(mentionSeen, maxId);
   if (fresh.length && state.settings && state.settings.mentionSound) ping();
-  fresh.forEach((m) => toast(`@ #${m.channel} · ${m.name}: ${m.text.slice(0, 60)}`, "ok"));
+  fresh.forEach((m) => toast(`${m.reply ? "↩" : "@"} #${m.channel} · ${m.name}: ${m.text.slice(0, 60)}`, "ok"));
 }
 
 async function poll() {
@@ -846,7 +864,8 @@ function msgHtml(m, login) {
   const rp = m.mid && !m.own ? `<button class="rp" type="button" data-act="reply" data-mid="${esc(m.mid)}" data-name="${esc(m.name)}" data-who="${esc(m.login || m.name)}" data-text="${esc(m.text.slice(0, 80))}">↩ ${t("replyBtn")}</button>` : "";
   const col = adjust(m.color);
   const body = m.action ? `<i class="act" style="color:${col}">${out}</i>` : out;
-  return `<div class="m${m.mention ? " mention" : ""}${m.own ? " own" : ""}" dir="auto">${bd}<b style="color:${col}">${esc(m.name)}</b>${m.action ? " " : ": "}${body}${rp}</div>`;
+  const rtag = m.reply ? `<span class="rtag">↩ ${t("replyToYou")}</span> ` : "";
+  return `<div class="m${m.mention ? " mention" : ""}${m.reply ? " reply" : ""}${m.hist ? " hist" : ""}${m.own ? " own" : ""}" dir="auto">${rtag}${bd}<b style="color:${col}">${esc(m.name)}</b>${m.action ? " " : ": "}${body}${rp}</div>`;
 }
 function colHtml(login) {
   const c = state.channels.find((x) => x.login === login);
@@ -881,11 +900,11 @@ async function pollChat(login) {
     inp.placeholder = !r.canWrite ? t("relogForWrite") : (r.status === "on" ? t("typePh") : t("pConnecting"));
     if (r.messages.length) {
       const box = col.querySelector(".msgs"), stick = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-      box.insertAdjacentHTML("beforeend", r.messages.map((m) => msgHtml(m, login)).join(""));
+      box.insertAdjacentHTML("beforeend", r.messages.map((m) => (m.hist ? (c.sawHist = true, "") : (c.sawHist && !c.divided ? (c.divided = true, `<div class="hdiv">${t("newMsgs")}</div>`) : "")) + msgHtml(m, login)).join(""));
       c.after = r.messages[r.messages.length - 1].id;
       while (box.children.length > 300) box.removeChild(box.firstChild);
       if (stick) box.scrollTop = box.scrollHeight;
-      if (r.messages.some((m) => m.mention) && state && state.settings && state.settings.mentionSound) ping();
+      if (r.messages.some((m) => m.mention && !m.hist) && state && state.settings && state.settings.mentionSound) ping();
     }
   } catch (e) { if (chats.get(login) === c && col) col.querySelector(".cst").textContent = t("cLost"); }
   finally { c.busy = false; }
@@ -1155,6 +1174,16 @@ $("#btnQuit").addEventListener("click", async () => {
 });
 
 
+// ---- beta: chat history, close timer ----
+document.getElementById("btnChatClear").addEventListener("click", async () => {
+  if (!confirm(t("cfClearChat"))) return;
+  try { await call("chat-clear", {}); toast(t("tCleared"), "ok"); } catch (e) {}
+});
+document.addEventListener("change", async (e) => {
+  const s = e.target.closest ? e.target.closest("[data-act=closeMin]") : null;
+  if (!s) return;
+  try { await call("channel", { login: s.dataset.login, closeMin: Number(s.value) }); poll(); } catch (err) {}
+});
 // ---- beta: account menu ----
 (function () {
   const btn = document.getElementById("menuBtn"), menu = document.getElementById("menu");
