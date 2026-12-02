@@ -36,7 +36,7 @@ const IRC_HOST = process.env.K7_IRC_HOST || "irc.chat.twitch.tv";
 const IRC_PORT = Number(process.env.K7_IRC_PORT) || 6697;
 const IRC_TLS = process.env.K7_IRC_TLS !== "0";
 const SCOPES = "chat:read chat:edit user:read:emotes"; // read chat; send a message only when you type one and press Send; list the emotes you can use (subscriptions etc.)
-const VERSION = "2.2.0";
+const VERSION = "2.2.1";
 const FORM = { "Content-Type": "application/x-www-form-urlencoded" };
 
 const HISTORY_FILE = path.join(DATA_DIR, "history.log");
