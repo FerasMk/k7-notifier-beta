@@ -1,14 +1,14 @@
 {
-  "version": "2.2.0",
-  "notes": "2.2.0 beta: saved chat history, close stream after N minutes, reply alerts / سجل الشات، قفل البث بعد مدة، تنبيه الردود",
+  "version": "2.2.1",
+  "notes": "2.2.1 beta: layout fix for offline cards / إصلاح عرض بطاقات غير المتصلين",
   "files": {
     "k7_notifier.js": {
       "url": "https://raw.githubusercontent.com/FerasMk/k7-notifier-beta/main/k7_notifier.js",
-      "sha256": "60a5211f637d49fedd83e7ef6357457a8fa70151295969d0094f3352641d68e1"
+      "sha256": "94b1a837fb4f052bbb10a93034973f077f42127115f0334b4a628e67d95e3fc1"
     },
     "dashboard.html": {
       "url": "https://raw.githubusercontent.com/FerasMk/k7-notifier-beta/main/dashboard.html",
-      "sha256": "2d28c35057299b49172956c316837529f5dff2ec4be084a6e3c24e1a705d01fe"
+      "sha256": "91305812ea1e38647b73487c2d60db918437eb6c96bc83d41fca45423559ef49"
     }
   }
 }
