@@ -12,7 +12,7 @@ English
   joins the channels you added, like Chatterino, so your name shows in their chat lists. It does not send messages
   and does not store chat. It does not count as watching and earns no points.
 - Optional chat viewer in the dashboard: when you open a channel's chat, the program joins it, shows the messages
-  to you in the dashboard, lets you type and send messages yourself, keeps them in memory only while the viewer is open, and never saves them.
+  to you in the dashboard, lets you type and send messages yourself, keeps them in memory while the viewer is open and also saves the latest ones on this computer only (see "New features" below).
   While it is open your name shows in that channel's chat list.
 - Mention alerts: the program checks chat messages it already receives for your name and your own keywords. Only
   messages that match are kept (last 30, in memory only, never saved to disk).
@@ -35,8 +35,7 @@ English
   ما يرسل أي رسالة إلا لما أنت تكتبها في خانة الشات وتضغط إرسال، ولا يكتب شي من نفسه، ولا يتابع ولا يغيّر شي ثاني في حسابك.
 - خيار "الظهور في شات القنوات" (مطفي افتراضياً): يدخل البرنامج شات تويتش باسمك وينضم لقنواتك المضافة مثل شاترينو،
   فيظهر اسمك في قائمة الشات. ما يرسل رسائل ولا يخزّن الشات، وما يحسب مشاهدة ولا يجمّع نقاط.
-- عارض الشات في اللوحة (اختياري): لما تفتح شات قناة، يدخلها البرنامج ويعرض لك الرسائل ويخليك تكتب وترسل بنفسك، ويحتفظ بها في ذاكرة
-  البرنامج طول ما العارض مفتوح، وما يحفظها أبداً. وطول ما هو مفتوح يظهر اسمك في قائمة شات تلك القناة.
+- عارض الشات في اللوحة (اختياري): لما تفتح شات قناة، يدخلها البرنامج ويعرض لك الرسائل ويخليك تكتب وترسل بنفسك، ويحفظ آخر الرسائل على جهازك فقط (شوف «الميزات الجديدة» تحت). وطول ما هو مفتوح يظهر اسمك في قائمة شات تلك القناة.
 - تنبيه المنشن: البرنامج يفحص رسائل الشات اللي توصله أصلاً عن اسمك وكلماتك. الرسائل المطابقة بس تنحفظ (آخر ٣٠ في الذاكرة فقط، وما تنكتب على القرص).
 - ملخص اليوم: أي قنواتك بثّت اليوم وكم مدة واللعبة وأعلى عدد مشاهدين، حسب الوقت اللي كان البرنامج شغال فيه. يتخزن في مجلد "data" (آخر ٧ أيام) وما يُرسل لأي مكان.
 - التحديث (اختياري): فقط لو في config.json رابط "updateUrl"، يقرأ البرنامج الرابط يشوف إذا فيه نسخة أحدث. ما ينزّل شي إلا لما تضغط «حدّث الآن»، وما يثبّت إلا ملفات بصمتها مطابقة.
@@ -48,7 +47,7 @@ English
 - تقدر تسحب صلاحية البرنامج في أي وقت من تويتش: الإعدادات > الاتصالات.
 
 
-BETA additions / إضافات النسخة التجريبية
+Beta features / ميزات النسخة التجريبية
 -----------------------------------------
 - Saved chat history: when you open a channel's chat, its messages are also saved on THIS computer only, in your data folder
   (data/users/<id>/chat), up to 500 messages and 3 days per channel. Menu > "Clear saved chat history" deletes them.
