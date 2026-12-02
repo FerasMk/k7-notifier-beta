@@ -1,0 +1,14 @@
+{
+  "version": "2.1.0",
+  "notes": "2.1.0 beta: new account menu / قائمة الحساب الجديدة",
+  "files": {
+    "k7_notifier.js": {
+      "url": "https://raw.githubusercontent.com/FerasMk/k7-notifier-beta/main/k7_notifier.js",
+      "sha256": "b4ce08b8027cc61ecaaaa9d02c4365c87391973f0f71a6bdb8bdcd315a3bcd30"
+    },
+    "dashboard.html": {
+      "url": "https://raw.githubusercontent.com/FerasMk/k7-notifier-beta/main/dashboard.html",
+      "sha256": "ec16c0ce659a0b915b950ec5d37770240c1085e72f696a5cf9f7d4ac4ad956dd"
+    }
+  }
+}
