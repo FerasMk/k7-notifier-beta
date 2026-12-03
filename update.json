@@ -1,14 +1,14 @@
 {
-  "version": "2.2.3",
-  "notes": "2.2.3 beta: timed streams open as a tab in your own browser (dashboard must stay open) / البث بمؤقت يفتح كتبويب في متصفحك",
+  "version": "2.2.4",
+  "notes": "2.2.4 beta: server-timed tab close + clear message if the browser refuses / قفل التبويب بتوقيت البرنامج",
   "files": {
     "k7_notifier.js": {
       "url": "https://raw.githubusercontent.com/FerasMk/k7-notifier-beta/main/k7_notifier.js",
-      "sha256": "78c6fe6f70e133b24a9c402d7b62bebd1a4911d1b7c57d1cd43170510b0a1ab8"
+      "sha256": "d1e85d2e2b4f73152cc1a2fea5fb676524016afda31e5062457d860eb143c977"
     },
     "dashboard.html": {
       "url": "https://raw.githubusercontent.com/FerasMk/k7-notifier-beta/main/dashboard.html",
-      "sha256": "8a07a1921fc29f85bc49eb74feaca26fe1f3911ccdbb75b9dad790c8be42ea71"
+      "sha256": "8ce10ee913b097d05bd08d98c401a7a0aa7da5bdc6a1b9f9c9d435ae66ac7d85"
     }
   }
 }

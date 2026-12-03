@@ -36,7 +36,7 @@ const IRC_HOST = process.env.K7_IRC_HOST || "irc.chat.twitch.tv";
 const IRC_PORT = Number(process.env.K7_IRC_PORT) || 6697;
 const IRC_TLS = process.env.K7_IRC_TLS !== "0";
 const SCOPES = "chat:read chat:edit user:read:emotes"; // read chat; send a message only when you type one and press Send; list the emotes you can use (subscriptions etc.)
-const VERSION = "2.2.3";
+const VERSION = "2.2.4";
 const FORM = { "Content-Type": "application/x-www-form-urlencoded" };
 
 const HISTORY_FILE = path.join(DATA_DIR, "history.log");
@@ -412,11 +412,14 @@ function chatPrep(login) {          // loads saved (and optionally remote) messa
 // If no dashboard is open, or the browser blocks pop-ups, the stream just opens as a normal tab (no timer).
 const sseClients = new Set();
 const STREAM_BASE = process.env.K7_STREAM_BASE || "https://twitch.tv/";    // (the variable only exists so this can be tested)
+const closeTimers = new Map();
+const sseSend = (event, data) => { const msg = "event: " + event + "\ndata: " + JSON.stringify(data) + "\n\n"; for (const c of sseClients) { try { c.write(msg); } catch (e) {} } };
 function openStreamTimed(login, minutes) {
   const url = STREAM_BASE + login;
   if (!sseClients.size) { hist("close-after needs the K7 dashboard open: opened normally"); return openInBrowser(url); }
-  const msg = "event: openstream\ndata: " + JSON.stringify({ login, url, ms: minutes * (Number(process.env.K7_CLOSE_UNIT) || 60000) }) + "\n\n";
-  for (const c of sseClients) { try { c.write(msg); } catch (e) {} }
+  sseSend("openstream", { login, url });
+  clearTimeout(closeTimers.get(login));
+  closeTimers.set(login, setTimeout(() => { closeTimers.delete(login); sseSend("closestream", { login }); }, minutes * (Number(process.env.K7_CLOSE_UNIT) || 60000)));
 }
 
 function ircSet(status) {
